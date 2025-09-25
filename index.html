@@ -1,0 +1,632 @@
+< !DOCTYPE
+html >
+< html
+lang = "ar" >
+< head >
+< meta
+charset = "UTF-8" >
+< meta
+name = "viewport"
+content = "width=device-width, initial-scale=1.0" >
+< title > لعبة
+الهدف < / title >
+< link
+href = "https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap"
+rel = "stylesheet" >
+< script
+src = "https://cdn.tailwindcss.com" > < / script >
+< style >
+body
+{
+    font - family: 'Cairo', sans - serif;
+background:  # 111827;
+}
+.game - area
+{
+    position: relative;
+background - color:  # 374151;
+border - radius: 1.5
+rem;
+box - shadow: 0
+10
+px
+15
+px - 3
+px
+rgba(0, 0, 0, 0.1), 0
+4
+px
+6
+px - 2
+px
+rgba(0, 0, 0, 0.05);
+overflow: hidden;
+touch - action: none; / *Prevents
+default
+browser
+actions
+like
+pinch - to - zoom * /
+}
+.target
+{
+    position: absolute;
+width: 3
+rem;
+height: 3
+rem;
+background - color:  # ef4444;
+border - radius: 50 %;
+cursor: pointer;
+transition: transform
+0.1
+s
+ease - out;
+}
+.target: active
+{
+    transform: scale(0.9);
+}
+.message - box
+{
+    position: fixed;
+top: 50 %;
+left: 50 %;
+transform: translate(-50 %, -50 %);
+background:  # 1f2937;
+color: white;
+padding: 2
+rem;
+border - radius: 1
+rem;
+box - shadow: 0
+25
+px
+50
+px - 12
+px
+rgba(0, 0, 0, 0.25);
+text - align: center;
+z - index: 1000;
+}
+.hidden
+{
+    display: none;
+}
+< / style >
+< / head >
+< body
+dir = "rtl"
+
+
+class ="flex items-center justify-center min-h-screen p-4" >
+
+< div
+
+
+class ="max-w-3xl w-full mx-auto p-6 bg-gray-900 rounded-3xl shadow-xl border border-gray-700" >
+
+< !-- Game
+Title and Info -->
+< h1
+
+
+class ="text-4xl font-bold text-center text-red-500 mb-2" > لعبة الهدف < /h1 >
+
+< p
+
+
+class ="text-center text-gray-400 mb-6" > اضغط على الأهداف الحمراء بأسرع ما يمكن! < /p >
+
+< !-- Game
+Info
+Bar -->
+< div
+
+
+class ="flex justify-around items-center mb-6 text-xl font-bold text-white bg-gray-800 p-4 rounded-xl shadow-inner" >
+
+< div
+
+
+class ="flex items-center" >
+
+< span
+
+
+class ="ml-2" > النقاط:<
+
+    / span >
+< span
+id = "score"
+
+
+class ="text-red-400" > 0 < /span >
+
+< / div >
+< div
+
+
+class ="flex items-center" >
+
+< span
+
+
+class ="ml-2" > الوقت:<
+
+    / span >
+< span
+id = "timer"
+
+
+class ="text-red-400" > 30 < /span >
+
+< span > ثانية < / span >
+< / div >
+< div
+
+
+class ="flex items-center" >
+
+< span
+
+
+class ="ml-2" > أعلى نتيجة:<
+
+    / span >
+< span
+id = "highScore"
+
+
+class ="text-yellow-400" > 0 < /span >
+
+< / div >
+< / div >
+
+< !-- Game
+Area -->
+< div
+id = "gameArea"
+
+
+class ="game-area aspect-video w-full" > < /div >
+
+< !-- Control
+Buttons -->
+< div
+
+
+class ="flex justify-center mt-6" >
+
+< button
+id = "startButton"
+
+
+class ="px-8 py-4 bg-red-600 text-white text-xl font-bold rounded-full shadow-lg hover:bg-red-700 transition-colors duration-200 focus:outline-none focus:ring-4 focus:ring-red-500 focus:ring-opacity-50" >
+
+
+ابدأ
+اللعب
+< / button >
+< / div >
+< / div >
+
+< !-- Game
+Over
+Message
+Box -->
+< div
+id = "messageBox"
+
+
+class ="message-box hidden" >
+
+< h2
+id = "messageTitle"
+
+
+class ="text-3xl font-bold mb-4" > انتهى الوقت! < /h2 >
+
+< p
+
+
+class ="text-xl" > نقاطك النهائية هي: <
+
+
+    span
+id = "finalScore"
+
+
+class ="text-red-400 font-bold" > 0 < /span > < /p >
+
+< button
+id = "restartButton"
+
+
+class ="mt-6 px-6 py-3 bg-red-600 text-white rounded-full hover:bg-red-700 transition-colors duration-200" >
+
+
+أعد
+اللعب
+< / button >
+< / div >
+
+< script
+type = "module" >
+import
+
+{initializeApp}
+from
+
+"https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import
+
+{getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged}
+from
+
+"https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import
+
+{getFirestore, doc, getDoc, setDoc}
+from
+
+"https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import
+
+{setLogLevel}
+from
+
+"https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+// Firebase
+configuration and initialization
+setLogLevel('debug');
+const
+appId = typeof
+__app_id != = 'undefined' ? __app_id: 'default-app-id';
+const
+firebaseConfig = JSON.parse(typeof
+__firebase_config != = 'undefined' ? __firebase_config: '{}');
+const
+initialAuthToken = typeof
+__initial_auth_token != = 'undefined' ? __initial_auth_token: null;
+
+let
+db, auth;
+
+window.onload = async () = > {
+    const
+app = initializeApp(firebaseConfig);
+db = getFirestore(app);
+auth = getAuth(app);
+
+if (initialAuthToken)
+{
+    await signInWithCustomToken(auth, initialAuthToken);
+} else {
+    await signInAnonymously(auth);
+}
+
+// Listen
+for auth state changes to load high score
+onAuthStateChanged(auth, async (user) = > {
+if (user) {
+await loadHighScore();
+}
+});
+};
+
+// Global
+variables
+for game state
+    let
+    score = 0;
+let
+timeRemaining = 30;
+let
+gameActive = false;
+let
+targetInterval;
+let
+timerInterval;
+let
+highScore = 0;
+
+// Get
+DOM
+elements
+const
+gameArea = document.getElementById('gameArea');
+const
+scoreDisplay = document.getElementById('score');
+const
+timerDisplay = document.getElementById('timer');
+const
+highScoreDisplay = document.getElementById('highScore');
+const
+startButton = document.getElementById('startButton');
+const
+messageBox = document.getElementById('messageBox');
+const
+messageTitle = document.getElementById('messageTitle');
+const
+finalScoreDisplay = document.getElementById('finalScore');
+const
+restartButton = document.getElementById('restartButton');
+
+/ **
+*Loads
+the
+high
+score
+from Firestore.
+* /
+async function
+loadHighScore()
+{
+try {
+if (!db) {
+console.error("Firestore DB not initialized.");
+return;
+}
+const
+docRef = doc(db, `artifacts /${appId} / public / data / clicker_game
+`, "highScore");
+const
+docSnap = await getDoc(docRef);
+if (docSnap.exists())
+{
+const
+data = docSnap.data();
+highScore = data.score | | 0;
+highScoreDisplay.textContent = highScore;
+} else {
+console.log("No high score document found. Starting with 0.");
+highScore = 0;
+highScoreDisplay.textContent = "0";
+}
+} catch(error)
+{
+    console.error("Error loading high score:", error);
+}
+}
+
+/ **
+*Saves
+the
+new
+high
+score
+to
+Firestore.
+* /
+async function
+saveHighScore(newScore)
+{
+try {
+if (!db) {
+console.error("Firestore DB not initialized.");
+return;
+}
+const
+docRef = doc(db, `artifacts /${appId} / public / data / clicker_game
+`, "highScore");
+await setDoc(docRef, {score: newScore});
+console.log("High score saved successfully:", newScore);
+} catch(error)
+{
+    console.error("Error saving high score:", error);
+}
+}
+
+/ **
+*Initializes
+the
+game.
+* /
+function
+startGame()
+{
+if (gameActive)
+return;
+
+// Reset
+game
+state
+score = 0;
+timeRemaining = 30;
+gameActive = true;
+scoreDisplay.textContent = score;
+timerDisplay.textContent = timeRemaining;
+
+// Hide
+message
+box and start
+button
+messageBox.classList.add('hidden');
+startButton.classList.add('hidden');
+
+// Start
+game
+intervals
+targetInterval = setInterval(createTarget, 1000);
+timerInterval = setInterval(updateTimer, 1000);
+}
+
+/ **
+*Creates
+a
+new
+target
+element and adds
+it
+to
+the
+game
+area.
+* /
+function
+createTarget()
+{
+// Get
+game
+area
+dimensions
+const
+areaWidth = gameArea.offsetWidth;
+const
+areaHeight = gameArea.offsetHeight;
+
+// Create
+target
+element
+const
+target = document.createElement('div');
+target.className = 'target';
+
+// Calculate
+random
+position, ensuring
+it
+'s within bounds
+const
+targetSize = 48; // Corresponds
+to
+3
+rem
+const
+x = Math.random() * (areaWidth - targetSize);
+const
+y = Math.random() * (areaHeight - targetSize);
+
+target.style.left = `${x}
+px
+`;
+target.style.top = `${y}
+px
+`;
+
+// Add
+event
+listener
+to
+handle
+clicks
+target.addEventListener('click', () = > {
+if (gameActive)
+{
+    score + +;
+scoreDisplay.textContent = score;
+target.remove(); // Remove
+the
+target
+when
+hit
+}
+});
+
+// Add
+the
+target
+to
+the
+game
+area
+gameArea.appendChild(target);
+
+// Remove
+the
+target
+after
+a
+short
+delay
+to
+keep
+the
+screen
+clean
+setTimeout(() = > {
+if (target.parentElement)
+{
+    target.remove();
+}
+}, 1500);
+}
+
+/ **
+*Updates
+the
+game
+timer and ends
+the
+game
+when
+time
+runs
+out.
+* /
+function
+updateTimer()
+{
+timeRemaining - -;
+timerDisplay.textContent = timeRemaining;
+
+if (timeRemaining <= 0) {
+endGame();
+}
+}
+
+/ **
+*Ends
+the
+game, stops
+intervals, and displays
+the
+final
+score.
+* /
+function
+endGame()
+{
+gameActive = false;
+clearInterval(targetInterval);
+clearInterval(timerInterval);
+
+// Remove
+all
+targets
+gameArea.innerHTML = '';
+
+// Check
+for a new high score
+if (score > highScore) {
+highScore = score;
+highScoreDisplay.textContent = highScore;
+saveHighScore(highScore);
+messageTitle.textContent = "نتيجة جديدة!";
+} else {
+messageTitle.textContent = "انتهى الوقت!";
+}
+
+// Display
+game
+over
+message
+finalScoreDisplay.textContent = score;
+messageBox.classList.remove('hidden');
+startButton.classList.remove('hidden');
+}
+
+// Add
+event
+listeners
+for buttons
+startButton.addEventListener('click', startGame);
+restartButton.addEventListener('click', () = > {
+messageBox.classList.add('hidden');
+startGame();
+});
+< /script >
+< /body >
+< /html >
